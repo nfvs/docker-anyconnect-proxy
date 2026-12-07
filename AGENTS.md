@@ -22,12 +22,12 @@ Only traffic sent through the proxy uses the VPN.
 
 | File | Role | Needs `rebuild` |
 | --- | --- | --- |
-| `service.sh` | Host commands, login, health checks, container settings | No |
+| `service.sh` | Host commands, login, health checks, container settings; also the `--external-browser` program that `openconnect` calls with the login URL when `ANYCONNECT_BROWSER` is set | No |
 | `entrypoint.sh` | Container process 1: starts the proxy, then supervises `openconnect` | Yes |
 | `post-connect.sh` | `vpnc-script` hook: DNS cache and `resolv.conf` | Yes |
 | `restart-openconnect.sh` | `vpnc-script` hook: turns a reconnect into a restart | Yes |
 | `Dockerfile`, `.dockerignore` | Image; `.dockerignore` is an allow-list | Yes |
-| `tests/service-test.sh` | Host tests with mocked `container` and `openconnect` | No |
+| `tests/service-test.sh` | Host tests with mocked `container`, `openconnect` and `open` | No |
 
 The cookie lives in `${XDG_STATE_HOME:-~/.local/state}/anyconnect-proxy/cookie`
 (mode 600) and is mounted read-only at `/run/anyconnect`.

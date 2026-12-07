@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests service.sh with mocked `container` and `openconnect` commands.
+# Tests service.sh with mocked `container`, `openconnect` and `open` commands.
 
 set -euo pipefail
 
@@ -102,8 +102,18 @@ empty_pin) printf '%s\n' "COOKIE='fresh-cookie'" "FINGERPRINT='pin-sha256:AAAAAA
 *) printf '%s\n' "COOKIE='fresh-cookie'" "HOST='fresh.example'" "CONNECT_URL='https://fresh.example/'" \
     "FINGERPRINT='pin-sha256:fresh'" "RESOLVE='fresh.example:192.0.2.20'" ;;
 esac
+
+while (($#)); do
+    [[ "$1" != --external-browser ]] || "$2" https://login.example/
+    shift
+done
 EOF
-chmod +x "$TEST_ROOT/bin/container" "$TEST_ROOT/bin/openconnect" "$TEST_ROOT/guest/bin/timeout" "$TEST_ROOT/guest/bin/nslookup"
+
+cat >"$TEST_ROOT/bin/open" <<'EOF'
+#!/usr/bin/env bash
+echo "$*" >>"$MOCK_DIR/open.calls"
+EOF
+chmod +x "$TEST_ROOT/bin/container" "$TEST_ROOT/bin/openconnect" "$TEST_ROOT/bin/open" "$TEST_ROOT/guest/bin/timeout" "$TEST_ROOT/guest/bin/nslookup"
 
 new_case() {
     CASE="$1"
@@ -537,6 +547,19 @@ run_service connect
 expect_status 0
 expect_logins 1 "--useragent $USERAGENT --authenticate $SERVER"
 expect_runs 1
+pass
+
+new_case browser_via_symlink
+echo "ANYCONNECT_BROWSER='Safari'" >>"$CASE_DIR/.env"
+mkdir "$CASE_DIR/link"
+ln -s ../service.sh "$CASE_DIR/link/vpn"
+SERVICE="$CASE_DIR/link/vpn"
+MOCK_RUNS=ready
+run_service connect
+expect_status 0
+expect_logins 1 "${AUTH_ARGS% *} --external-browser $CASE_DIR/service.sh $SERVER"
+[[ "$(cat "$CASE_DIR/open.calls")" == "-a Safari https://login.example/" ]] ||
+    fail "unexpected browser call: $(cat "$CASE_DIR/open.calls")"
 pass
 
 new_case missing_image

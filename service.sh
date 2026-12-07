@@ -58,6 +58,7 @@ load_config() {
     CONFIGURED_HOST="${ANYCONNECT_HOST:-}"
     CONFIGURED_CONNECT_URL="${ANYCONNECT_CONNECT_URL:-}"
     USERAGENT="${ANYCONNECT_USERAGENT:-$DEFAULT_USERAGENT}"
+    CONFIGURED_BROWSER="${ANYCONNECT_BROWSER:-}"
 
     if [[ "$CONFIGURED_SERVER" != */SAML-EXT ]]; then
         die "Set ANYCONNECT_SERVER in $CODE_PATH/.env to a URL ending in /SAML-EXT."
@@ -177,9 +178,14 @@ authenticate() {
     if [[ -n "$CONFIGURED_RESOLVE" ]]; then
         args+=(--resolve "$CONFIGURED_RESOLVE")
     fi
+    # openconnect passes this script only the login URL, so the browser name reaches it through the environment.
+    if [[ -n "$CONFIGURED_BROWSER" ]]; then
+        args+=(--external-browser "$CODE_PATH/$(basename "$script_path")")
+    fi
 
     echo "Logging in to $CONFIGURED_SERVER..."
-    output="$(openconnect "${args[@]}" "$CONFIGURED_SERVER")" || die "Login failed."
+    output="$(ANYCONNECT_BROWSER="$CONFIGURED_BROWSER" openconnect "${args[@]}" "$CONFIGURED_SERVER")" ||
+        die "Login failed."
 
     cookie="$(auth_value COOKIE "$output")"
     [[ -n "$cookie" ]] || die "Login returned no cookie."
@@ -378,6 +384,10 @@ logs)
     ;;
 help | -h | --help)
     usage
+    ;;
+# openconnect calls this script with the login URL as its external browser.
+https://*)
+    exec open -a "$ANYCONNECT_BROWSER" "$action"
     ;;
 *)
     usage >&2

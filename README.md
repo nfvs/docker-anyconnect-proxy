@@ -29,6 +29,11 @@ Copy `.env.example` to `.env` beside `service.sh` and fill in the values:
 | `ANYCONNECT_HOST` | No | VPN host to use when the login does not return one. |
 | `ANYCONNECT_CONNECT_URL` | No | VPN URL to use when the login does not return one. |
 | `ANYCONNECT_USERAGENT` | No | User agent. The default is `AnyConnect-compatible OpenConnect VPN Agent`. |
+| `ANYCONNECT_BROWSER` | No | macOS application that opens the login page, such as `Safari`. The default is your default browser. |
+
+Safari cannot be told a profile on the command line. To log in with a Safari
+profile, assign the VPN gateway's domain to that profile in Safari under
+Settings > Websites > Open Links with Profile.
 
 # Usage
 
@@ -99,5 +104,5 @@ To keep using the host name `vpn` for the proxy, add this line to `/etc/hosts`:
 tests/service-test.sh
 ```
 
-The test replaces `container` and `openconnect` with mocks. It does not contact
-the VPN.
+The test replaces `container`, `openconnect` and `open` with mocks. It does not
+contact the VPN.
