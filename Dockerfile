@@ -1,6 +1,7 @@
-FROM alpine:3.21
+FROM alpine:latest
 
-RUN apk add --no-cache bash dnsmasq openconnect \
+RUN apk --no-cache upgrade \
+    && apk add --no-cache bash dnsmasq openconnect \
     && wget -O /etc/vpnc/vpnc-script https://gitlab.com/openconnect/vpnc-scripts/raw/master/vpnc-script \
     && chmod +x /etc/vpnc/vpnc-script
 
